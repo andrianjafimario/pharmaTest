@@ -1,17 +1,35 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { fetchMedicines, createMedicine } from '../api/medicines'
+import { fetchMedicines, createMedicine, updateMedicine, deleteMedicine } from '../api/medicines'
 import { MedicineForm } from '../components/MedicineForm'
+import type { Medicine } from '../types/medicine'
+import { useState } from 'react'
 
 export function MedicinesPage() {
     const queryClient = useQueryClient()
+    const [editingId, setEditingId] = useState<number | null>(null)
 
     const { data, isLoading, error } = useQuery({
         queryKey: ['medicines'],
         queryFn: fetchMedicines,
     })
 
-    const mutation = useMutation({
+    const createMutation = useMutation({
         mutationFn: createMedicine,
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['medicines'] })
+        },
+    })
+
+    const updateMutation = useMutation({
+        mutationFn: ({ id, data }: { id: number; data: Partial<Medicine> }) => updateMedicine(id, data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['medicines'] })
+            setEditingId(null)
+        },
+    })
+
+    const deleteMutation = useMutation({
+        mutationFn: deleteMedicine,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['medicines'] })
         },
@@ -22,12 +40,25 @@ export function MedicinesPage() {
 
     return (
         <div>
-            <MedicineForm onSubmit={mutation.mutate} />
+            <MedicineForm onSubmit={createMutation.mutate} />
 
             <ul>
                 {data?.map((m) => (
                     <li key={m.id}>
-                        {m.name} – {m.price} € – Stock: {m.stock}
+                        {editingId === m.id ? (
+                            <MedicineForm
+                                initialData={m}
+                                onSubmit={(data) => updateMutation.mutate({ id: m.id, data })}
+                                submitLabel="Update"
+                                onCancel={() => setEditingId(null)}
+                            />
+                        ) : (
+                            <>
+                                {m.name} – {m.price} € – Stock: {m.stock}
+                                <button onClick={() => setEditingId(m.id)}>Edit</button>
+                                <button onClick={() => deleteMutation.mutate(m.id)}>Delete</button>
+                            </>
+                        )}
                     </li>
                 ))}
             </ul>
