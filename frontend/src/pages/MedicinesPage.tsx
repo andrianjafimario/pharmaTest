@@ -35,6 +35,13 @@ export function MedicinesPage() {
         },
     })
 
+    function handleDelete(medicine: Medicine) {
+        const confirmed = window.confirm(`Delete ${medicine.name}?`)
+        if (confirmed) {
+            deleteMutation.mutate(medicine.id)
+        }
+    }
+
     if (isLoading) return <p>Loading...</p>
     if (error) return <p>Error loading medicines</p>
 
@@ -56,7 +63,7 @@ export function MedicinesPage() {
                             <>
                                 {m.name} – {m.price} € – Stock: {m.stock}
                                 <button onClick={() => setEditingId(m.id)}>Edit</button>
-                                <button onClick={() => deleteMutation.mutate(m.id)}>Delete</button>
+                                <button onClick={() => handleDelete(m)}>Delete</button>
                             </>
                         )}
                     </li>
