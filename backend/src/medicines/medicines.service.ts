@@ -1,10 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Medicine } from './medicine.entity';
 import { CreateMedicineDto } from './create-medicine.dto';
 import { UpdateMedicineDto } from './update-medicine.dto';
-
 
 @Injectable()
 export class MedicinesService {
