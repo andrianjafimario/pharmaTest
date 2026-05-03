@@ -1,27 +1,30 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchMedicines, createMedicine, updateMedicine, deleteMedicine } from '../api/medicines'
 import { MedicineForm } from '../components/MedicineForm'
-import type { Medicine } from '../types/medicine'
+import type { CreateMedicineDto, Medicine } from '../types/medicine'
 import { useState } from 'react'
 
 export function MedicinesPage() {
     const queryClient = useQueryClient()
     const [editingId, setEditingId] = useState<number | null>(null)
+    const [page, setPage] = useState(1)
+    const limit = 10
 
     const { data, isLoading, error } = useQuery({
-        queryKey: ['medicines'],
-        queryFn: fetchMedicines,
+        queryKey: ['medicines', page, limit],
+        queryFn: () => fetchMedicines(page, limit),
     })
 
     const createMutation = useMutation({
         mutationFn: createMedicine,
         onSuccess: () => {
+            setPage(1)
             queryClient.invalidateQueries({ queryKey: ['medicines'] })
         },
     })
 
     const updateMutation = useMutation({
-        mutationFn: ({ id, data }: { id: number; data: Partial<Medicine> }) => updateMedicine(id, data),
+        mutationFn: ({ id, data }: { id: number; data: CreateMedicineDto }) => updateMedicine(id, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['medicines'] })
             setEditingId(null)
@@ -31,7 +34,11 @@ export function MedicinesPage() {
     const deleteMutation = useMutation({
         mutationFn: deleteMedicine,
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['medicines'] })
+            if (data?.data.length === 1 && page > 1) {
+                setPage((currentPage) => currentPage - 1)
+            } else {
+                queryClient.invalidateQueries({ queryKey: ['medicines'] })
+            }
         },
     })
 
@@ -50,7 +57,7 @@ export function MedicinesPage() {
             <MedicineForm onSubmit={createMutation.mutate} />
 
             <ul>
-                {data?.map((m) => (
+                {data?.data.map((m) => (
                     <li key={m.id}>
                         {editingId === m.id ? (
                             <MedicineForm
@@ -69,6 +76,24 @@ export function MedicinesPage() {
                     </li>
                 ))}
             </ul>
+
+            <div>
+                <button
+                    disabled={page <= 1}
+                    onClick={() => setPage((currentPage) => currentPage - 1)}
+                >
+                    Previous
+                </button>
+                <span>
+                    Page {data?.page ?? page} / {data?.totalPages || 1}
+                </span>
+                <button
+                    disabled={!data || page >= data.totalPages}
+                    onClick={() => setPage((currentPage) => currentPage + 1)}
+                >
+                    Next
+                </button>
+            </div>
         </div>
     )
 }

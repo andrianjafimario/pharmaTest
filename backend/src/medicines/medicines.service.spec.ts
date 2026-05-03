@@ -7,7 +7,7 @@ import { Medicine } from './medicine.entity';
 describe('MedicinesService', () => {
   let service: MedicinesService;
   let repository: {
-    find: jest.Mock;
+    findAndCount: jest.Mock;
     create: jest.Mock;
     save: jest.Mock;
     findOneBy: jest.Mock;
@@ -23,7 +23,7 @@ describe('MedicinesService', () => {
 
   beforeEach(async () => {
     repository = {
-      find: jest.fn(),
+      findAndCount: jest.fn(),
       create: jest.fn(),
       save: jest.fn(),
       findOneBy: jest.fn(),
@@ -48,9 +48,20 @@ describe('MedicinesService', () => {
   });
 
   it('should return all medicines', async () => {
-    repository.find.mockResolvedValue([medicine]);
+    repository.findAndCount.mockResolvedValue([[medicine], 1]);
 
-    await expect(service.findAll()).resolves.toEqual([medicine]);
+    await expect(service.findAll(1, 10)).resolves.toEqual({
+      data: [medicine],
+      total: 1,
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+    });
+    expect(repository.findAndCount).toHaveBeenCalledWith({
+      skip: 0,
+      take: 10,
+      order: { id: 'ASC' },
+    });
   });
 
   it('should create a medicine', async () => {

@@ -45,10 +45,17 @@ describe('MedicinesController', () => {
   });
 
   it('should return medicines', async () => {
-    service.findAll.mockResolvedValue([medicine]);
+    const result = {
+      data: [medicine],
+      total: 1,
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+    };
+    service.findAll.mockResolvedValue(result);
 
-    await expect(controller.findAll()).resolves.toEqual([medicine]);
-    expect(service.findAll).toHaveBeenCalled();
+    await expect(controller.findAll(1, 10)).resolves.toEqual(result);
+    expect(service.findAll).toHaveBeenCalledWith(1, 10);
   });
 
   it('should create a medicine', async () => {

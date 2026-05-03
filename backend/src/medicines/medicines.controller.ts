@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, ParseIntPipe, UsePipes, ValidationPipe } from '@nestjs/common';
-import { MedicinesService } from './medicines.service';
+import { Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseIntPipe, Post, Put, Query, UsePipes, ValidationPipe } from '@nestjs/common';
+import { MedicinesService, PaginatedMedicines } from './medicines.service';
 import { Medicine } from './medicine.entity';
 import { CreateMedicineDto } from './create-medicine.dto';
 import { UpdateMedicineDto } from './update-medicine.dto';
@@ -7,10 +7,14 @@ import { UpdateMedicineDto } from './update-medicine.dto';
 @Controller('medicines')
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
 export class MedicinesController {
-constructor(private readonly medicinesService: MedicinesService) {}
-@Get()
-    async findAll(): Promise<Medicine[]> {
-        return this.medicinesService.findAll();
+    constructor(private readonly medicinesService: MedicinesService) {}
+
+    @Get()
+    async findAll(
+        @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+        @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    ): Promise<PaginatedMedicines> {
+        return this.medicinesService.findAll(page, limit);
     }
 
     @Post()
@@ -31,4 +35,3 @@ constructor(private readonly medicinesService: MedicinesService) {}
         return this.medicinesService.delete(id);
     }
 }
-

@@ -5,6 +5,14 @@ import { Medicine } from './medicine.entity';
 import { CreateMedicineDto } from './create-medicine.dto';
 import { UpdateMedicineDto } from './update-medicine.dto';
 
+export interface PaginatedMedicines {
+    data: Medicine[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+}
+
 @Injectable()
 export class MedicinesService {
     constructor(
@@ -12,8 +20,22 @@ export class MedicinesService {
         private readonly repo: Repository<Medicine>,
     ) {}
 
-    async findAll(): Promise<Medicine[]> {
-        return this.repo.find();
+    async findAll(page = 1, limit = 10): Promise<PaginatedMedicines> {
+        const safePage = Math.max(1, page);
+        const safeLimit = Math.min(Math.max(1, limit), 100);
+        const [data, total] = await this.repo.findAndCount({
+            skip: (safePage - 1) * safeLimit,
+            take: safeLimit,
+            order: { id: 'ASC' },
+        });
+
+        return {
+            data,
+            total,
+            page: safePage,
+            limit: safeLimit,
+            totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+        };
     }
 
     async create(createMedicineDto: CreateMedicineDto): Promise<Medicine> {
